@@ -1,0 +1,36 @@
+version: 0.2
+
+phases:
+  pre_build:
+    commands:
+      - echo "Starting pre-build phase..."
+      - echo "Checking required application files..."
+      - test -f Dockerfile
+      - test -f nginx.conf
+      - test -f dist/index.html
+      - echo "Getting AWS account ID..."
+      - export AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+      - export ECR_REPOSITORY_URI=${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com/brain-tasks-app
+      - export IMAGE_TAG=$(echo ${CODEBUILD_RESOLVED_SOURCE_VERSION} | cut -c 1-7)
+      - if [ -z "$IMAGE_TAG" ]; then export IMAGE_TAG=${CODEBUILD_BUILD_NUMBER}; fi
+      - echo "Logging in to Amazon ECR..."
+      - aws ecr get-login-password --region ${AWS_DEFAULT_REGION} | docker login --username AWS --password-stdin ${ECR_REPOSITORY_URI}
+
+  build:
+    commands:
+      - echo "Building Docker image..."
+      - docker build -t ${ECR_REPOSITORY_URI}:${IMAGE_TAG} .
+      - echo "Docker image built successfully."
+
+  post_build:
+    commands:
+      - echo "Pushing image to Amazon ECR..."
+      - docker push ${ECR_REPOSITORY_URI}:${IMAGE_TAG}
+      - echo "Creating image information file..."
+      - echo "IMAGE_URI=${ECR_REPOSITORY_URI}:${IMAGE_TAG}" > image.env
+      - echo "Build and push completed successfully."
+
+artifacts:
+  files:
+    - image.env
+    - k8s/*.yaml
