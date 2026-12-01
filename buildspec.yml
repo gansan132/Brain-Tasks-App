@@ -1,5 +1,10 @@
 version: 0.2
 
+env:
+  exported-variables:
+    - IMAGE_TAG
+    - ECR_REPOSITORY_URI
+
 phases:
   pre_build:
     commands:
@@ -11,8 +16,9 @@ phases:
       - echo "Getting AWS account ID..."
       - export AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
       - export ECR_REPOSITORY_URI=${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com/brain-tasks-app
-      - export IMAGE_TAG=$(echo ${CODEBUILD_RESOLVED_SOURCE_VERSION} | cut -c 1-7)
-      - if [ -z "$IMAGE_TAG" ]; then export IMAGE_TAG=${CODEBUILD_BUILD_NUMBER}; fi
+      - export COMMIT_ID=$(echo ${CODEBUILD_RESOLVED_SOURCE_VERSION} | cut -c 1-7)
+      - export IMAGE_TAG=${COMMIT_ID}-${CODEBUILD_BUILD_NUMBER}
+      - echo "Image tag is ${IMAGE_TAG}"
       - echo "Logging in to Amazon ECR..."
       - aws ecr get-login-password --region ${AWS_DEFAULT_REGION} | docker login --username AWS --password-stdin ${ECR_REPOSITORY_URI}
 
