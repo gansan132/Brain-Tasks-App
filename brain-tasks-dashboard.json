@@ -1,0 +1,33 @@
+{
+  "widgets": [
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "EKS Node CPU Utilization",
+        "view": "timeSeries",
+        "region": "ap-south-2",
+        "period": 300,
+        "stat": "Average",
+        "metrics": [
+          [
+            "ContainerInsights",
+            "node_cpu_utilization",
+            "ClusterName",
+            "trend-eks"
+          ]
+        ],
+        "yAxis": {
+          "left": {
+            "min": 0,
+            "max": 100,
+            "label": "CPU Utilization (%)"
+          }
+        }
+      }
+    }
+  ]
+}
